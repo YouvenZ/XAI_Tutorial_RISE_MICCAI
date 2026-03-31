@@ -1,0 +1,156 @@
+\documentclass[tikz,border=10pt]{standalone}
+\input{common.tex}
+
+\begin{document}
+\begin{tikzpicture}[
+    node distance=0.6cm and 1cm,
+    every node/.style={font=\small}
+]
+
+% ===== TITLE =====
+\node[font=\Large\bfseries] (title) at (0, 0) {Task A: Multi-Modal Classification Architecture};
+\node[font=\normalsize, text=medgray, below=0.1cm of title] (subtitle) {Image (CT scan) + Tabular (EHR features) → Benign / Malignant};
+
+% ===== INPUT LAYER =====
+\node[imagemod, below=0.8cm of subtitle, minimum width=2.5cm, minimum height=2.2cm] (img_input) {
+    \includegraphics[width=1.2cm]{samples/task_a_ct.png}\\[2pt]
+    \textbf{Input 1:}\\
+    CT Image\\[2pt]
+    \tensorshape{(B, 1, 224, 224)}
+};
+
+\node[tabularmod, right=1.5cm of img_input, minimum width=2.8cm, minimum height=2.2cm] (tab_input) {
+    \includegraphics[width=1.8cm]{samples/task_a_tabular.png}\\[2pt]
+    \textbf{Input 2:}\\
+    EHR Features\\[2pt]
+    \tensorshape{(B, 12)}
+};
+
+% ===== IMAGE STREAM =====
+\node[convblock, below=0.8cm of img_input, minimum width=2.3cm] (conv1) {
+    \layerop{Conv2d}\\
+    $1 \to 16$, $3\times3$\\
+    ReLU + MaxPool
+};
+\node[dimension, right=0.1cm of conv1.east, anchor=west] {→ (B,16,64,64)};
+
+\node[convblock, below=0.5cm of conv1, minimum width=2.3cm] (conv2) {
+    \layerop{Conv2d}\\
+    $16 \to 32$, $3\times3$\\
+    ReLU + MaxPool
+};
+\node[dimension, right=0.1cm of conv2.east, anchor=west] {→ (B,32,32,32)};
+
+\node[poolblock, below=0.5cm of conv2, minimum width=2.3cm] (pool) {
+    \layerop{AdaptiveAvgPool2d}\\
+    $(4, 4)$ + Flatten
+};
+\node[dimension, right=0.1cm of pool.east, anchor=west] {→ (B,512)};
+
+\node[fcblock, below=0.5cm of pool, minimum width=2.3cm] (img_fc) {
+    \layerop{Linear}\\
+    $512 \to 64$\\
+    ReLU
+};
+\node[dimension, right=0.1cm of img_fc.east, anchor=west] {→ (B,64)};
+
+% ===== TABULAR STREAM =====
+\node[fcblock, below=0.8cm of tab_input, minimum width=2.3cm] (tab_fc1) {
+    \layerop{Linear}\\
+    $12 \to 32$\\
+    ReLU
+};
+\node[dimension, left=0.1cm of tab_fc1.west, anchor=east] {(B,32) ←};
+
+\node[fcblock, below=0.5cm of tab_fc1, minimum width=2.3cm] (tab_fc2) {
+    \layerop{Linear}\\
+    $32 \to 32$\\
+    ReLU
+};
+\node[dimension, left=0.1cm of tab_fc2.west, anchor=east] {(B,32) ←};
+
+% ===== FUSION NODE =====
+\node[fusion, below=2.5cm of img_fc, xshift=1.25cm] (fusion_node) {
+    \textbf{⊕}\\
+    \tiny Concat
+};
+\node[dimension, below=0.05cm of fusion_node] {\tensorshape{(B, 96)}};
+
+% ===== FUSION HEAD =====
+\node[fcblock, below=0.8cm of fusion_node, minimum width=2.5cm] (fus_fc1) {
+    \layerop{Linear}\\
+    $96 \to 64$\\
+    ReLU
+};
+
+\node[fcblock, below=0.5cm of fus_fc1, minimum width=2.5cm] (fus_fc2) {
+    \layerop{Linear}\\
+    $64 \to 2$\\
+    (logits)
+};
+
+% ===== OUTPUT =====
+\node[output, below=0.6cm of fus_fc2, minimum width=2.5cm] (output_node) {
+    \textbf{Output:}\\
+    Class logits\\
+    \tensorshape{(B, 2)}
+};
+
+\node[caption, below=0.2cm of output_node] {Softmax → [Benign, Malignant]};
+
+% ===== ARROWS =====
+\draw[dataflow] (img_input) -- (conv1);
+\draw[dataflow] (conv1) -- (conv2);
+\draw[dataflow] (conv2) -- (pool);
+\draw[dataflow] (pool) -- (img_fc);
+\draw[dataflow] (img_fc) -- (fusion_node);
+
+\draw[dataflow] (tab_input) -- (tab_fc1);
+\draw[dataflow] (tab_fc1) -- (tab_fc2);
+\draw[dataflow] (tab_fc2) -- (fusion_node);
+
+\draw[dataflow] (fusion_node) -- (fus_fc1);
+\draw[dataflow] (fus_fc1) -- (fus_fc2);
+\draw[dataflow] (fus_fc2) -- (output_node);
+
+% ===== XAI ANNOTATIONS =====
+% Image stream XAI
+\node[xaiannotation, left=0.8cm of conv2, align=left] (xai_img) {
+    \textbf{XAI Methods:}\\
+    • IntegratedGradients\\
+    • LayerGradCAM\\
+    • Occlusion\\
+    • FeatureAblation
+};
+
+\draw[xaiflow, -Stealth] (xai_img.east) -- (conv2.west);
+\draw[xaiflow, -Stealth] (xai_img.east) -- (conv1.west);
+
+% Tabular stream XAI
+\node[xaiannotation, right=0.8cm of tab_fc1, align=left] (xai_tab) {
+    \textbf{XAI Methods:}\\
+    • IntegratedGradients\\
+    • FeatureAblation\\
+    • SHAP values
+};
+
+\draw[xaiflow, -Stealth] (xai_tab.west) -- (tab_fc1.east);
+\draw[xaiflow, -Stealth] (xai_tab.west) -- (tab_fc2.east);
+
+% Modality ablation
+\node[xaiannotation, right=0.3cm of fusion_node, align=left] (xai_fusion) {
+    \textbf{Modality:}\\
+    Ablation
+};
+
+\draw[xaiflow, -Stealth] (xai_fusion.west) -- (fusion_node.east);
+
+% ===== LEGEND BOX =====
+\node[box, fill=gray!5, minimum width=11cm, minimum height=1.2cm, below=0.8cm of output_node, align=left] (legend) {
+    \textbf{Model Summary:} FusionClassifier with 2 streams | Total params: ~100K\\
+    \textbf{Training:} 80 epochs, Adam ($lr=10^{-3}$), CrossEntropyLoss, CosineAnnealingLR\\
+    \textbf{XAI Goal:} Identify which CT regions \& EHR features drive malignancy prediction
+};
+
+\end{tikzpicture}
+\end{document}

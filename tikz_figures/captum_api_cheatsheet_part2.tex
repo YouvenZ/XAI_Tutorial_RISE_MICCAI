@@ -1,0 +1,75 @@
+\documentclass[tikz,border=10pt]{standalone}
+\input{common.tex}
+
+\begin{document}
+\begin{tikzpicture}[
+    node distance=0.8cm and 1.2cm,
+    every node/.style={font=\small}
+]
+
+% ===== TITLE =====
+\node[font=\Large\bfseries] (title) at (0, 0) {Captum Multi-Modal XAI Cheatsheet — Part 2};
+\node[font=\normalsize, text=medgray, below=0.1cm of title] (subtitle) {Usage \& Best Practices};
+
+% ===== SECTION 4: RUNNING XAI =====
+\node[below=0.6cm of subtitle, font=\large\bfseries, text=medblue] (s4title) {4. Running Attribution};
+
+\node[box, below=0.4cm of s4title, minimum width=11cm, minimum height=4.2cm, align=left, fill=gray!5] (runcode) {
+    \textbf{Step-by-step code:}\\[6pt]
+    \texttt{1.~ model = MultiModalModel().to(device)}\\[2pt]
+    \texttt{2.~ ig = IntegratedGradients(model)}\\[2pt]
+    \texttt{3.~ inputs = (img.requires\_grad\_(True), tabular.requires\_grad\_(True))}\\[2pt]
+    \texttt{4.~ baselines = (torch.zeros\_like(img), torch.zeros\_like(tabular))}\\[2pt]
+    \texttt{5.~ attributions = ig.attribute(inputs, baselines=baselines, target=class\_idx)}\\[8pt]
+    \textcolor{medgreen}{\textbf{✓ Result:}} \texttt{attributions} is a \textbf{tuple} with same structure as \texttt{inputs}\\[2pt]
+    → \texttt{(attr\_img, attr\_tabular)} with shapes \texttt{[(B,3,64,64), (B,10)]}
+};
+
+% ===== SECTION 5: OUTPUT INTERPRETATION =====
+\node[below=1cm of runcode, font=\large\bfseries, text=medblue] (s5title) {5. Attribution Output \& Interpretation};
+
+% Output structure
+\node[box, below=0.4cm of s5title, minimum width=5.2cm, minimum height=3.2cm, align=left, fill=medgreen!5, draw=medgreen!60] (output1) {
+    \textbf{Image Attribution}\\[4pt]
+    Shape: \tensorshape{(B, C, H, W)}\\[2pt]
+    Values: \texttt{[-∞, +∞]}\\[6pt]
+    \textbf{Interpretation:}\\[2pt]
+    • Positive → increases class score\\
+    • Negative → decreases class score\\
+    • Zero → no influence
+};
+
+\node[box, right=0.6cm of output1, minimum width=5.2cm, minimum height=3.2cm, align=left, fill=medorange!5, draw=medorange!60] (output2) {
+    \textbf{Tabular Attribution}\\[4pt]
+    Shape: \tensorshape{(B, F)}\\[2pt]
+    Values: \texttt{[-∞, +∞]}\\[6pt]
+    \textbf{Interpretation:}\\[2pt]
+    • Each feature gets a score\\
+    • Sort by \texttt{abs(attr)} for ranking\\
+    • Sign indicates direction
+};
+
+% ===== SECTION 6: COMMON PITFALLS =====
+\node[below=1cm of output1.south, anchor=north, xshift=2.9cm, font=\large\bfseries, text=medred] (s6title) {⚠ Common Pitfalls};
+
+\node[box, below=0.4cm of s6title, minimum width=11cm, minimum height=3.5cm, align=left, fill=medred!5, draw=medred!60] (pitfalls) {
+    \textbf{1. Forgetting} \texttt{.requires\_grad\_(True)} → runtime error\\[3pt]
+    \textbf{2. Wrong baseline:} Use meaningful reference (e.g., zeros, mean, black image)\\[3pt]
+    \textbf{3. Target mismatch:} For classification, \texttt{target} must be class index (int)\\[3pt]
+    \textbf{4. Normalization:} Visualize attributions after absolute value or normalization\\[3pt]
+    \textbf{5. Batch dimension:} Captum expects batched inputs even for single sample
+};
+
+% ===== BEST PRACTICES BOX =====
+\node[box, below=0.8cm of pitfalls, minimum width=11cm, minimum height=2.8cm, align=left, fill=medgreen!5, draw=medgreen!60] (bestpractice) {
+    \textcolor{medgreen}{\textbf{✓ Best Practices:}}\\[4pt]
+    • \textbf{Compare methods:} Run both gradient and perturbation methods\\
+    • \textbf{Use appropriate baselines:} Zero for images, mean for tabular\\
+    • \textbf{Visualize properly:} Use absolute value or signed heatmaps\\
+    • \textbf{Validate results:} Check if model focuses on expected regions\\
+    • \textbf{Multi-modal insights:} Compare $\sum |\text{attr}_{\text{mod1}}|$ vs $\sum |\text{attr}_{\text{mod2}}|$
+};
+
+
+\end{tikzpicture}
+\end{document}

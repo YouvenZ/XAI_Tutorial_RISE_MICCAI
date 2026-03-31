@@ -1,0 +1,110 @@
+\documentclass[tikz,border=5pt]{standalone}
+\input{common.tex}
+
+\begin{document}
+\begin{tikzpicture}[
+    node distance=0.4cm and 0.8cm,
+    every node/.style={font=\small}
+]
+
+% ===== TITLE =====
+\node[font=\Large\bfseries, medblue] (title) at (0, 0) {Explainable AI (XAI) — Part 1: The Problem};
+
+% ===== SECTION 1: THE PROBLEM =====
+\node[below=0.8cm of title, font=\normalsize\bfseries, anchor=north] (problem_title) {The Black Box Problem in Medical AI};
+
+% Black box visualization
+\node[below=0.4cm of problem_title, minimum width=3cm, minimum height=2.5cm, 
+      fill=black!90, rounded corners=5pt, text=white] (blackbox) {
+    \textbf{Deep Neural}\\
+    \textbf{Network}\\[8pt]
+    {\huge ?}\\[8pt]
+    \tiny CNN / Transformer\\
+    \tiny Millions of params
+};
+
+\node[left=1.2cm of blackbox, imagemod, minimum width=2cm, minimum height=1.5cm] (input_img) {
+    \textbf{Input}\\[3pt]
+    CT Scan\\
+    MRI\\
+    X-Ray
+};
+
+\node[right=1.2cm of blackbox, minimum width=2cm, minimum height=1.5cm,
+      fill=medred!20, draw=medred!80, rounded corners=3pt, thick] (output) {
+    \textbf{Output}\\[3pt]
+    \Large 87\%\\[3pt]
+    \normalsize Malignant
+};
+
+\draw[-Stealth, ultra thick, medblue] (input_img) -- (blackbox);
+\draw[-Stealth, ultra thick, medred] (blackbox) -- (output);
+
+\node[below=0.15cm of blackbox, text=medorange, font=\footnotesize\bfseries] (question) {
+    Clinicians ask: WHY this prediction?
+};
+
+% ===== SECTION 2: INTERPRETABILITY vs EXPLAINABILITY =====
+\node[below=1.2cm of question, font=\normalsize\bfseries, anchor=north] (vs_title) {
+    Interpretability vs Explainability
+};
+
+% Left: Interpretable models
+\node[below=0.5cm of vs_title, xshift=-3.5cm, minimum width=5cm, minimum height=3.5cm, fill=medgreen!10, 
+      draw=medgreen!80, rounded corners=4pt, thick] (interp_box) {};
+
+\node[at={(interp_box.north)}, anchor=north, yshift=-0.25cm, 
+      font=\bfseries\large, medgreen] {INTERPRETABLE};
+
+\node[at={(interp_box.center)}, yshift=0.6cm, align=center, font=\small] {
+    Model is \textbf{inherently}\\
+    \textbf{understandable} by design
+};
+
+\node[at={(interp_box.center)}, yshift=-0.35cm, minimum width=4.3cm, 
+      minimum height=1.7cm, fill=white, draw=medgreen!60, rounded corners=3pt] (interp_example) {
+    \begin{minipage}{4cm}
+    \centering
+    \textbf{Linear Regression}\\[3pt]
+    {\small $y = 2.3x_1 - 1.1x_2 + 0.5$}\\[5pt]
+    {\footnotesize You can \textit{read} the coefficients}\\
+    {\footnotesize Feature $x_1$ increases $y$ by 2.3}
+    \end{minipage}
+};
+
+\node[at={(interp_box.south)}, anchor=south, yshift=0.2cm,
+      font=\tiny, text=medgray] {Examples: Linear Regression, Decision Trees};
+
+% Right: Explainable models
+\node[below=0.5cm of vs_title, xshift=3.5cm, minimum width=5cm, minimum height=3.5cm, fill=medorange!10, 
+      draw=medorange!80, rounded corners=4pt, thick] (explain_box) {};
+
+\node[at={(explain_box.north)}, anchor=north, yshift=-0.25cm, 
+      font=\bfseries\large, medorange] {EXPLAINABLE};
+
+\node[at={(explain_box.center)}, yshift=0.6cm, align=center, font=\small] {
+    \textbf{Post-hoc} method explains\\
+    black-box predictions
+};
+
+\node[at={(explain_box.center)}, yshift=-0.35cm, minimum width=4.3cm, 
+      minimum height=1.7cm, fill=white, draw=medorange!60, rounded corners=3pt] (explain_example) {
+    \begin{minipage}{4cm}
+    \centering
+    \textbf{Deep CNN + XAI}\\[3pt]
+    {\small IntegratedGradients}\\[5pt]
+    {\footnotesize Computes pixel importance}\\
+    {\footnotesize \textit{after} model is trained}
+    \end{minipage}
+};
+
+\node[at={(explain_box.south)}, anchor=south, yshift=0.2cm,
+      font=\tiny, text=medgray] {Examples: IG, GradCAM, SHAP};
+
+% ===== BOTTOM NOTE =====
+\node[below=0.8cm of interp_box.south, align=center, font=\footnotesize, text=medgray, xshift=3.5cm] (note) {
+    Medical AI needs \textbf{explainability} because deep models are too complex to be inherently interpretable
+};
+
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,177 @@
+\documentclass[tikz,border=10pt]{standalone}
+\input{common.tex}
+
+\begin{document}
+\begin{tikzpicture}[
+    node distance=0.6cm and 0.8cm,
+    every node/.style={font=\small}
+]
+
+% ===== TITLE =====
+\node[font=\Large\bfseries] (title) at (0, 0) {Task B: Multi-Modal Regression Architecture};
+\node[font=\normalsize, text=medgray, below=0.1cm of title] (subtitle) {$T_1$-weighted + $T_2$-weighted MRI → Disease Severity Score};
+
+% ===== INPUT LAYER =====
+\node[imagemod, below=0.8cm of subtitle, minimum width=2.5cm, minimum height=2.2cm] (t1_input) {
+    \includegraphics[width=1.2cm]{samples/task_b_t1.png}\\[2pt]
+    \textbf{Input 1:}\\
+    $T_1$-weighted\\[2pt]
+    \tensorshape{(B, 1, 224, 224)}
+};
+
+\node[imagemod, right=3cm of t1_input, minimum width=2.5cm, minimum height=2.2cm] (t2_input) {
+    \includegraphics[width=1.2cm]{samples/task_b_t2.png}\\[2pt]
+    \textbf{Input 2:}\\
+    $T_2$-weighted\\[2pt]
+    \tensorshape{(B, 1, 224, 224)}
+};
+
+% ===== T1 STREAM =====
+\node[convblock, below=0.8cm of t1_input, minimum width=2.3cm] (t1_conv1) {
+    \layerop{Conv2d}\\
+    $1 \to 16$, $3\times3$\\
+    BN + ReLU + MaxPool
+};
+\node[dimension, right=0.35cm of t1_conv1.east, anchor=west, font=\tiny, fill=white, inner sep=1pt] {→ (B,16,32,32)};
+
+\node[convblock, below=0.5cm of t1_conv1, minimum width=2.3cm] (t1_conv2) {
+    \layerop{Conv2d}\\
+    $16 \to 32$, $3\times3$\\
+    BN + ReLU + MaxPool
+};
+\node[dimension, right=0.35cm of t1_conv2.east, anchor=west, font=\tiny, fill=white, inner sep=1pt] {→ (B,32,16,16)};
+
+\node[poolblock, below=0.5cm of t1_conv2, minimum width=2.3cm] (t1_pool) {
+    \layerop{AdaptiveAvgPool2d}\\
+    $(1, 1)$ + Flatten
+};
+\node[dimension, right=0.35cm of t1_pool.east, anchor=west, font=\tiny, fill=white, inner sep=1pt] {→ (B,32)};
+
+\node[fcblock, below=0.5cm of t1_pool, minimum width=2.3cm] (t1_fc) {
+    \layerop{Linear}\\
+    $32 \to 64$\\
+    ReLU
+};
+\node[dimension, right=0.35cm of t1_fc.east, anchor=west, font=\tiny, fill=white, inner sep=1pt] {→ (B,64)};
+
+% ===== T2 STREAM (SYMMETRIC) =====
+\node[convblock, below=0.8cm of t2_input, minimum width=2.3cm] (t2_conv1) {
+    \layerop{Conv2d}\\
+    $1 \to 16$, $3\times3$\\
+    BN + ReLU + MaxPool
+};
+\node[dimension, left=0.35cm of t2_conv1.west, anchor=east, font=\tiny, fill=white, inner sep=1pt] {(B,16,32,32) ←};
+
+\node[convblock, below=0.5cm of t2_conv1, minimum width=2.3cm] (t2_conv2) {
+    \layerop{Conv2d}\\
+    $16 \to 32$, $3\times3$\\
+    BN + ReLU + MaxPool
+};
+\node[dimension, left=0.35cm of t2_conv2.west, anchor=east, font=\tiny, fill=white, inner sep=1pt] {(B,32,16,16) ←};
+
+\node[poolblock, below=0.5cm of t2_conv2, minimum width=2.3cm] (t2_pool) {
+    \layerop{AdaptiveAvgPool2d}\\
+    $(1, 1)$ + Flatten
+};
+\node[dimension, left=0.35cm of t2_pool.west, anchor=east, font=\tiny, fill=white, inner sep=1pt] {(B,32) ←};
+
+\node[fcblock, below=0.5cm of t2_pool, minimum width=2.3cm] (t2_fc) {
+    \layerop{Linear}\\
+    $32 \to 64$\\
+    ReLU
+};
+\node[dimension, left=0.35cm of t2_fc.west, anchor=east, font=\tiny, fill=white, inner sep=1pt] {(B,64) ←};
+
+% ===== FUSION NODE =====
+\node[fusion, below=1.5cm of t1_fc, xshift=1.5cm] (fusion_node) {
+    \textbf{⊕}\\
+    \tiny Concat
+};
+\node[dimension, below=0.05cm of fusion_node] {\tensorshape{(B, 128)}};
+
+% ===== REGRESSION HEAD =====
+\node[fcblock, below=0.8cm of fusion_node, minimum width=2.5cm] (reg_fc1) {
+    \layerop{Linear}\\
+    $128 \to 64$\\
+    ReLU
+};
+
+\node[fcblock, below=0.5cm of reg_fc1, minimum width=2.5cm] (reg_fc2) {
+    \layerop{Linear}\\
+    $64 \to 1$\\
+    (scalar)
+};
+
+% ===== OUTPUT =====
+\node[output, below=0.6cm of reg_fc2, minimum width=2.5cm] (output_node) {
+    \textbf{Output:}\\
+    Severity Score\\
+    \tensorshape{(B, 1)}
+};
+
+\node[caption, below=0.2cm of output_node] {Range: [0.0, 10.0] — higher = more severe};
+
+% ===== ARROWS =====
+\draw[dataflow] (t1_input) -- (t1_conv1);
+\draw[dataflow] (t1_conv1) -- (t1_conv2);
+\draw[dataflow] (t1_conv2) -- (t1_pool);
+\draw[dataflow] (t1_pool) -- (t1_fc);
+\draw[dataflow] (t1_fc) -- (fusion_node);
+
+\draw[dataflow] (t2_input) -- (t2_conv1);
+\draw[dataflow] (t2_conv1) -- (t2_conv2);
+\draw[dataflow] (t2_conv2) -- (t2_pool);
+\draw[dataflow] (t2_pool) -- (t2_fc);
+\draw[dataflow] (t2_fc) -- (fusion_node);
+
+\draw[dataflow] (fusion_node) -- (reg_fc1);
+\draw[dataflow] (reg_fc1) -- (reg_fc2);
+\draw[dataflow] (reg_fc2) -- (output_node);
+
+% ===== XAI ANNOTATIONS =====
+% T1 stream XAI
+\node[xaiannotation, left=0.8cm of t1_conv2, align=left] (xai_t1) {
+    \textbf{XAI on $T_1$:}\\
+    • IntegratedGradients\\
+    • LayerGradCAM\\
+    • Occlusion
+};
+
+\draw[xaiflow, -Stealth] (xai_t1.east) -- (t1_conv2.west);
+\draw[xaiflow, -Stealth] (xai_t1.east) -- (t1_conv1.west);
+
+% T2 stream XAI
+\node[xaiannotation, right=0.8cm of t2_conv2, align=left] (xai_t2) {
+    \textbf{XAI on $T_2$:}\\
+    • IntegratedGradients\\
+    • LayerGradCAM\\
+    • Occlusion
+};
+
+\draw[xaiflow, -Stealth] (xai_t2.west) -- (t2_conv2.east);
+\draw[xaiflow, -Stealth] (xai_t2.west) -- (t2_conv1.east);
+
+% Modality importance
+\node[xaiannotation, right=0.3cm of fusion_node, align=left] (xai_mod) {
+    \textbf{Modality}\\
+    \textbf{Importance:}\\
+    $\sum |\text{attr}_{T1}|$\\
+    vs\\
+    $\sum |\text{attr}_{T2}|$
+};
+
+\draw[xaiflow, -Stealth] (xai_mod.west) -- (fusion_node.east);
+
+% ===== STREAM LABELS =====
+\node[font=\bfseries, text=medblue, left=0.3cm of t1_conv1.west, anchor=east, rotate=90] {$T_1$ Stream};
+\node[font=\bfseries, text=medblue, right=0.3cm of t2_conv1.east, anchor=west, rotate=90] {$T_2$ Stream};
+
+% ===== LEGEND BOX =====
+\node[box, fill=gray!5, minimum width=11cm, minimum height=1.2cm, below=0.8cm of output_node, align=left] (legend) {
+    \textbf{Model Summary:} FusionRegressor with symmetric dual CNN streams | Total params: ~120K\\
+    \textbf{Training:} 100 epochs, Adam ($lr=10^{-3}$), MSELoss, CosineAnnealingLR\\
+    \textbf{XAI Goal:} Quantify relative contribution of $T_1$ vs $T_2$ modalities to severity prediction
+};
+
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,187 @@
+\documentclass[tikz,border=5pt]{standalone}
+\input{common.tex}
+
+\begin{document}
+\begin{tikzpicture}[
+    node distance=0.4cm and 0.8cm,
+    every node/.style={font=\small}
+]
+
+% ===== TITLE =====
+\node[font=\Large\bfseries, medblue] (title) at (0, 0) {Explainable AI (XAI) — Introduction};
+
+% ===== SECTION 1: THE PROBLEM =====
+\node[below=0.6cm of title, font=\normalsize\bfseries, anchor=north] (problem_title) {The Black Box Problem in Medical AI};
+
+% Black box visualization
+\node[below=0.3cm of problem_title, minimum width=3cm, minimum height=2.5cm, 
+      fill=black!90, rounded corners=5pt, text=white] (blackbox) {
+    \textbf{Deep Neural}\\
+    \textbf{Network}\\[8pt]
+    {\huge ?}\\[8pt]
+    \tiny CNN / Transformer\\
+    \tiny Millions of params
+};
+
+\node[left=1.2cm of blackbox, imagemod, minimum width=2cm, minimum height=1.5cm] (input_img) {
+    \textbf{Input}\\[3pt]
+    CT Scan\\
+    MRI\\
+    X-Ray
+};
+
+\node[right=1.2cm of blackbox, minimum width=2cm, minimum height=1.5cm,
+      fill=medred!20, draw=medred!80, rounded corners=3pt, thick] (output) {
+    \textbf{Output}\\[3pt]
+    \Large 87\%\\[3pt]
+    \normalsize Malignant
+};
+
+\draw[-Stealth, ultra thick, medblue] (input_img) -- (blackbox);
+\draw[-Stealth, ultra thick, medred] (blackbox) -- (output);
+
+\node[below=0.15cm of blackbox, text=medorange, font=\footnotesize\bfseries] {
+    Clinicians ask: WHY this prediction?
+};
+
+% ===== SECTION 2: INTERPRETABILITY vs EXPLAINABILITY =====
+\node[below=1.0cm of blackbox, font=\normalsize\bfseries, anchor=north] (vs_title) {
+    Interpretability vs Explainability
+};
+
+\begin{scope}[shift={(0, -7.5)}]
+    % Left: Interpretable models
+    \node[minimum width=4.5cm, minimum height=3.2cm, fill=medgreen!10, 
+          draw=medgreen!80, rounded corners=4pt, thick] (interp_box) at (-3, 0) {};
+    
+    \node[at={(interp_box.north)}, anchor=north, yshift=-0.2cm, 
+          font=\bfseries, medgreen] {INTERPRETABLE};
+    
+    \node[at={(interp_box.center)}, yshift=0.5cm, align=left, font=\footnotesize] {
+        Model is \textbf{inherently}\\
+        \textbf{understandable} by design
+    };
+    
+    \node[at={(interp_box.center)}, yshift=-0.3cm, minimum width=3.8cm, 
+          minimum height=1.5cm, fill=white, draw=medgreen!60, rounded corners=3pt] (interp_example) {
+        \begin{minipage}{3.5cm}
+        \centering
+        \textbf{Linear Regression}\\[3pt]
+        {\footnotesize $y = 2.3x_1 - 1.1x_2 + 0.5$}\\[5pt]
+        {\tiny You can \textit{read} the coefficients}\\
+        {\tiny Feature $x_1$ increases $y$ by 2.3}
+        \end{minipage}
+    };
+    
+    \node[at={(interp_box.south)}, anchor=south, yshift=0.15cm,
+          font=\tiny, text=medgray] {Examples: Linear, Decision Trees};
+    
+    % Right: Explainable models
+    \node[minimum width=4.5cm, minimum height=3.2cm, fill=medorange!10, 
+          draw=medorange!80, rounded corners=4pt, thick] (explain_box) at (3, 0) {};
+    
+    \node[at={(explain_box.north)}, anchor=north, yshift=-0.2cm, 
+          font=\bfseries, medorange] {EXPLAINABLE};
+    
+    \node[at={(explain_box.center)}, yshift=0.5cm, align=left, font=\footnotesize] {
+        \textbf{Post-hoc} method explains\\
+        black-box predictions
+    };
+    
+    \node[at={(explain_box.center)}, yshift=-0.3cm, minimum width=3.8cm, 
+          minimum height=1.5cm, fill=white, draw=medorange!60, rounded corners=3pt] (explain_example) {
+        \begin{minipage}{3.5cm}
+        \centering
+        \textbf{Deep CNN + XAI}\\[3pt]
+        {\footnotesize IntegratedGradients}\\[5pt]
+        {\tiny Computes pixel importance}\\
+        {\tiny after model is trained}
+        \end{minipage}
+    };
+    
+    \node[at={(explain_box.south)}, anchor=south, yshift=0.15cm,
+          font=\tiny, text=medgray] {Examples: IG, GradCAM, SHAP};
+\end{scope}
+
+% ===== SECTION 3: WHY XAI IN MEDICINE =====
+\node[below=6.2cm of vs_title, font=\normalsize\bfseries, anchor=north] (why_title) {
+    Why XAI is Critical in Medical AI
+};
+
+\begin{scope}[shift={(0, -14.4)}]
+    % Four key reasons in 2x2 grid
+    \foreach \x/\y/\color/\icon/\reason/\detail in {
+        -3.2/1.2/medred/!/Clinical Safety/Detect model errors before harm,
+        3.2/1.2/medblue/\S/Regulatory Compliance/FDA requires explainability,
+        -3.2/-1.2/medgreen/\checkmark/Trust Building/Clinicians need to verify reasoning,
+        3.2/-1.2/medpurple/*/Scientific Discovery/Reveal new biomarkers
+    } {
+        \node[minimum width=4cm, minimum height=2cm, fill=\color!15,
+              draw=\color!80, rounded corners=4pt, thick] at (\x, \y) (reason_\x_\y) {
+            \begin{minipage}{3.7cm}
+            \centering
+            {\Large \icon}\\[4pt]
+            {\bfseries \reason}\\[2pt]
+            {\footnotesize \detail}
+            \end{minipage}
+        };
+    }
+\end{scope}
+
+% ===== SECTION 4: XAI METHOD FAMILIES =====
+\node[below=9.1cm of why_title, font=\normalsize\bfseries, anchor=north] (families_title) {
+    Three Families of XAI Methods
+};
+
+\begin{scope}[shift={(0, -19.6)}]
+    % Gradient-based
+    \node[minimum width=4cm, minimum height=2.5cm, fill=gradient!15,
+          draw=gradient!80, rounded corners=4pt, thick] at (-4, 0) (grad_fam) {
+        \begin{minipage}{3.7cm}
+        \centering
+        {\bfseries\color{gradient} 1. Gradient-Based}\\[4pt]
+        {\footnotesize Uses backpropagation}\\[2pt]
+        {\tiny • Saliency}\\
+        {\tiny • Integrated Gradients}\\
+        {\tiny • GradCAM, DeepLIFT}\\[4pt]
+        {\footnotesize\bfseries Fast \& pixel-level}
+        \end{minipage}
+    };
+    
+    % Perturbation-based
+    \node[minimum width=4cm, minimum height=2.5cm, fill=perturbation!15,
+          draw=perturbation!80, rounded corners=4pt, thick] at (0, 0) (pert_fam) {
+        \begin{minipage}{3.7cm}
+        \centering
+        {\bfseries\color{perturbation} 2. Perturbation-Based}\\[4pt]
+        {\footnotesize Masks input regions}\\[2pt]
+        {\tiny • Occlusion}\\
+        {\tiny • Feature Ablation}\\
+        {\tiny • SHAP}\\[4pt]
+        {\footnotesize\bfseries Model-agnostic}
+        \end{minipage}
+    };
+    
+    % Attention-based
+    \node[minimum width=4cm, minimum height=2.5cm, fill=attention!15,
+          draw=attention!80, rounded corners=4pt, thick] at (4, 0) (att_fam) {
+        \begin{minipage}{3.7cm}
+        \centering
+        {\bfseries\color{attention} 3. Attention-Based}\\[4pt]
+        {\footnotesize Reads attention maps}\\[2pt]
+        {\tiny • Attention Rollout}\\
+        {\tiny • Cross-Attention}\\
+        {\tiny • DINO}\\[4pt]
+        {\footnotesize\bfseries For Transformers}
+        \end{minipage}
+    };
+\end{scope}
+
+% ===== BOTTOM NOTE =====
+\node[below=6.5cm of families_title, align=center, font=\footnotesize, text=medgray] (note) {
+    \textbf{This tutorial focuses on multi-modal fusion models}\\
+    using gradient \& perturbation methods from the Captum library
+};
+
+\end{tikzpicture}
+\end{document}

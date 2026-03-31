@@ -1,0 +1,98 @@
+\documentclass[tikz,border=15pt]{standalone}
+\input{common.tex}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{positioning,shadows}
+
+\begin{document}
+\begin{tikzpicture}[
+    section/.style={
+        draw, thick, rounded corners=5pt, inner sep=15pt,
+        fill=white, drop shadow={opacity=0.2}
+    }
+]
+
+% ===== TITLE SECTION =====
+\node[font=\Huge\bfseries, perturbation, minimum height=1.5cm] (title) at (0, 0) {
+    Gradients vs Perturbations — When To Use Each?
+};
+
+\node[below=0.4cm of title, font=\Large, text=medgray] (subtitle) {
+    Both approaches have trade-offs
+};
+
+\draw[medgray, line width=2pt, rounded corners=2pt] (-9, -1.8) -- (9, -1.8);
+
+% ===== COMPARISON TABLE =====
+\begin{scope}[shift={(0, -4)}]
+    \node[section, minimum width=17cm, minimum height=18cm, fill=medblue!2] at (0, -9.5) {};
+    
+    \node[font=\huge\bfseries, perturbation] (p1title) at (0, 0) {
+        Head-to-Head Comparison
+    };
+    
+    \node[below=0.3cm of p1title, font=\Large, text=medgray, align=center] {
+        Choose the right tool for your use case
+    };
+    
+    % Table header
+    \node[below=1cm of p1title, minimum width=15cm, minimum height=1.5cm,
+          fill=medgray!80, text=white, font=\Large\bfseries,
+          rounded corners=4pt, drop shadow={opacity=0.3}] at (0, -1.2) (header) {
+        \begin{tabular}{p{6.5cm}p{4cm}p{4cm}}
+        \centering \textbf{Question} & \centering \textbf{Gradient-Based} & \centering \arraybackslash \textbf{Perturbation-Based} \\
+        \end{tabular}
+    };
+    
+    % Table rows
+    \foreach \i/\question/\grad/\pert/\gcolor/\pcolor in {
+        1/{Do I need backprop?}/{✓ Yes}/{✗ Not needed}/medred!20/medgreen!20,
+        2/{How fast is it?}/{⚡ Very fast}/{🐢 Can be slow}/medgreen!20/medred!20,
+        3/{Detail level?}/{Pixel-by-pixel}/{Patch-by-patch}/medgreen!20/medorange!20,
+        4/{Works on any model?}/{✗ Only diff. models}/{✓ Any model}/medred!20/medgreen!20,
+        5/{Faithful to model?}/{Can mislead}/{Direct measure}/medorange!20/medgreen!20,
+        6/{Multi-modal?}/{Tuple input}/{Ablate modality}/medblue!20/medblue!20
+    } {
+        \pgfmathsetmacro{\ypos}{-2.8 - \i * 1.8}
+        
+        \node[minimum width=6.5cm, minimum height=1.6cm,
+              fill=medgray!8, draw=medgray!40, font=\large, align=left,
+              rounded corners=3pt, inner sep=8pt] at (-4.25, \ypos) {
+            \textbf{\question}
+        };
+        
+        \node[minimum width=4cm, minimum height=1.6cm,
+              fill=\gcolor, draw=medgray!50, font=\large, align=center,
+              rounded corners=3pt] at (1.25, \ypos) {
+            \grad
+        };
+        
+        \node[minimum width=4cm, minimum height=1.6cm,
+              fill=\pcolor, draw=medgray!50, font=\large, align=center,
+              rounded corners=3pt] at (5.75, \ypos) {
+            \pert
+        };
+    }
+    
+    \node[below=15cm of p1title, align=center, font=\Large, text=medgray, fill=medblue!8,
+          draw=medblue!80, line width=2pt, rounded corners=6pt, inner sep=12pt, text width=14cm,
+          drop shadow={opacity=0.3}] {
+        \textbf{Rule of thumb:}\\[8pt]
+        {\color{gradient} • \textbf{Gradient methods:}} Use for quick debugging and exploration\\
+        {\color{perturbation} • \textbf{Perturbation methods:}} Use to verify findings or for black-box models\\[8pt]
+        \textbf{Best practice:} Use \textit{both} and compare — they should mostly agree!
+    };
+\end{scope}
+
+% ===== BOTTOM SUMMARY =====
+\node[minimum width=16cm, align=center, fill=perturbation!8, draw=perturbation!80, 
+      line width=2pt, rounded corners=8pt, inner sep=15pt, font=\Large, drop shadow={opacity=0.4}] 
+      at (0, -28) {
+    \textbf{In Captum:}\\[6pt]
+    \texttt{\large Occlusion(model).attribute(input, sliding\_window=(8,8), strides=(4,4))}\\
+    \texttt{\large FeatureAblation(model).attribute((img, tabular))}\\[8pt]
+    \textbf{Key advantage:} Model-agnostic, works on any architecture (no gradients needed)
+};
+
+\end{tikzpicture}
+\end{document}

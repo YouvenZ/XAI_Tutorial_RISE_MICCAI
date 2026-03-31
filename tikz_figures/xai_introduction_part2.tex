@@ -1,0 +1,121 @@
+\documentclass[tikz,border=5pt]{standalone}
+\input{common.tex}
+
+\begin{document}
+\begin{tikzpicture}[
+    node distance=0.4cm and 0.8cm,
+    every node/.style={font=\small}
+]
+
+% ===== TITLE =====
+\node[font=\Large\bfseries, medblue] (title) at (0, 0) {Explainable AI (XAI) — Part 2: Methods \& Applications};
+
+% ===== SECTION 1: WHY XAI IN MEDICINE =====
+\node[below=0.8cm of title, font=\normalsize\bfseries, anchor=north] (why_title) {
+    Why XAI is Critical in Medical AI
+};
+
+% Four key reasons in 2x2 grid
+\begin{scope}[shift={(0, -4.2)}]
+    % Top left: Clinical Safety
+    \node[minimum width=4.5cm, minimum height=2.3cm, fill=medred!15,
+          draw=medred!80, rounded corners=4pt, thick] at (-3.5, 1.5) (safety) {
+        \begin{minipage}{4.2cm}
+        \centering
+        {\Large !}\\[4pt]
+        {\bfseries Clinical Safety}\\[3pt]
+        {\footnotesize Detect model errors before harm}
+        \end{minipage}
+    };
+    
+    % Top right: Regulatory
+    \node[minimum width=4.5cm, minimum height=2.3cm, fill=medblue!15,
+          draw=medblue!80, rounded corners=4pt, thick] at (3.5, 1.5) (regulatory) {
+        \begin{minipage}{4.2cm}
+        \centering
+        {\Large \S}\\[4pt]
+        {\bfseries Regulatory Compliance}\\[3pt]
+        {\footnotesize FDA requires explainability}
+        \end{minipage}
+    };
+    
+    % Bottom left: Trust
+    \node[minimum width=4.5cm, minimum height=2.3cm, fill=medgreen!15,
+          draw=medgreen!80, rounded corners=4pt, thick] at (-3.5, -1.5) (trust) {
+        \begin{minipage}{4.2cm}
+        \centering
+        {\Large \checkmark}\\[4pt]
+        {\bfseries Trust Building}\\[3pt]
+        {\footnotesize Clinicians need to verify reasoning}
+        \end{minipage}
+    };
+    
+    % Bottom right: Discovery
+    \node[minimum width=4.5cm, minimum height=2.3cm, fill=medpurple!15,
+          draw=medpurple!80, rounded corners=4pt, thick] at (3.5, -1.5) (discovery) {
+        \begin{minipage}{4.2cm}
+        \centering
+        {\Large *}\\[4pt]
+        {\bfseries Scientific Discovery}\\[3pt]
+        {\footnotesize Reveal new biomarkers}
+        \end{minipage}
+    };
+\end{scope}
+
+% ===== SECTION 2: XAI METHOD FAMILIES =====
+\node[below=7.9cm of why_title, font=\normalsize\bfseries, anchor=north] (families_title) {
+    Three Families of XAI Methods
+};
+
+\begin{scope}[shift={(0, -11.6)}]
+    % Gradient-based
+    \node[minimum width=4.5cm, minimum height=3cm, fill=gradient!15,
+          draw=gradient!80, rounded corners=4pt, thick] at (-4.5, 0) (grad_fam) {
+        \begin{minipage}{4.2cm}
+        \centering
+        {\bfseries\large\color{gradient} 1. Gradient-Based}\\[5pt]
+        {\footnotesize Uses backpropagation}\\[3pt]
+        {\small • Saliency}\\
+        {\small • Integrated Gradients}\\
+        {\small • GradCAM, DeepLIFT}\\[5pt]
+        {\footnotesize\bfseries Fast \& pixel-level}
+        \end{minipage}
+    };
+    
+    % Perturbation-based
+    \node[minimum width=4.5cm, minimum height=3cm, fill=perturbation!15,
+          draw=perturbation!80, rounded corners=4pt, thick] at (0, 0) (pert_fam) {
+        \begin{minipage}{4.2cm}
+        \centering
+        {\bfseries\large\color{perturbation} 2. Perturbation-Based}\\[5pt]
+        {\footnotesize Masks input regions}\\[3pt]
+        {\small • Occlusion}\\
+        {\small • Feature Ablation}\\
+        {\small • SHAP}\\[5pt]
+        {\footnotesize\bfseries Model-agnostic}
+        \end{minipage}
+    };
+    
+    % Attention-based
+    \node[minimum width=4.5cm, minimum height=3cm, fill=attention!15,
+          draw=attention!80, rounded corners=4pt, thick] at (4.5, 0) (att_fam) {
+        \begin{minipage}{4.2cm}
+        \centering
+        {\bfseries\large\color{attention} 3. Attention-Based}\\[5pt]
+        {\footnotesize Reads attention maps}\\[3pt]
+        {\small • Attention Rollout}\\
+        {\small • Cross-Attention}\\
+        {\small • DINO}\\[5pt]
+        {\footnotesize\bfseries For Transformers}
+        \end{minipage}
+    };
+\end{scope}
+
+% ===== BOTTOM NOTE =====
+\node[below=4.2cm of families_title, align=center, font=\footnotesize, text=medgray] (note) {
+    \textbf{This tutorial focuses on multi-modal fusion models}\\
+    using gradient \& perturbation methods from the Captum library
+};
+
+\end{tikzpicture}
+\end{document}

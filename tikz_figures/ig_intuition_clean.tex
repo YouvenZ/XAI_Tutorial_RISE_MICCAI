@@ -1,0 +1,213 @@
+\documentclass[tikz,border=15pt]{standalone}
+\input{common.tex}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{fillbetween}
+\usetikzlibrary{positioning,shapes.geometric,shadows}
+
+\begin{document}
+\begin{tikzpicture}[
+    section/.style={
+        draw, thick, rounded corners=5pt, inner sep=15pt,
+        fill=white, drop shadow={opacity=0.2}
+    }
+]
+
+% ===== TITLE SECTION =====
+\node[font=\Huge\bfseries, gradient, minimum height=1.5cm] (title) at (0, 0) {
+    Integrated Gradients — Intuition
+};
+
+\node[below=0.4cm of title, font=\Large, text=medgray] (subtitle) {
+    Solving gradient saturation via path integration
+};
+
+\draw[medgray, line width=2pt, rounded corners=2pt] (-9, -1.8) -- (9, -1.8);
+
+% ===== PANEL 1: PATH INTEGRAL CONCEPT =====
+\begin{scope}[shift={(0, -4)}]
+    \node[section, minimum width=17cm, minimum height=11cm, fill=gradient!2] at (0, -6.8) {};
+    
+    \node[font=\huge\bfseries, gradient] (p1title) at (0, 0) {
+        ① Path Integral Concept
+    };
+    
+    \node[below=0.3cm of p1title, font=\Large, text=medgray, align=center] (p1subtitle) {
+        IG accumulates gradients along the interpolation path from baseline to input
+    };
+    
+    \begin{axis}[
+        name=plot1,
+        at={(0, -1.8cm)},
+        anchor=north,
+        width=15cm, height=7.5cm,
+        xlabel={\Large Interpolation $\alpha$ (0=baseline $\to$ 1=input)},
+        ylabel={\Large Value},
+        xlabel style={font=\Large},
+        ylabel style={font=\Large},
+        domain=0:1,
+        samples=150,
+        grid=major,
+        grid style={line width=0.2pt, draw=gray!20},
+        legend style={at={(0.02,0.98)}, anchor=north west, font=\large,
+                      fill=white, fill opacity=0.9, draw=medgray, text opacity=1},
+        tick label style={font=\large},
+        every axis plot/.append style={line width=2.5pt},
+    ]
+        \addplot[medblue, ultra thick, line width=3pt, name path=A] {tanh(3*x - 1)};
+        \addlegendentry{$f(\alpha \cdot x)$ — Output value}
+        
+        \addplot[medred, thick, dashed, line width=2.5pt] {3*(1 - (tanh(3*x - 1))^2)};
+        \addlegendentry{$\nabla f$ — Gradient magnitude}
+        
+        \addplot[name path=B, draw=none] {0};
+        \addplot[medpurple!30, fill opacity=0.4, forget plot] fill between[of=A and B];
+        
+        \draw[medgray, line width=2pt, dashed] (axis cs:0,-1) -- (axis cs:0,1);
+        \draw[medgray, line width=2pt, dashed] (axis cs:1,-1) -- (axis cs:1,1);
+        
+        \node[at={(axis cs:0.08,-0.75)}, font=\Large, text=medgray, align=center, 
+              fill=white, inner sep=4pt, draw=medgray, line width=1pt] {
+            \textbf{Baseline}\\$x'=0$
+        };
+        \node[at={(axis cs:0.92,-0.75)}, font=\Large, text=medgray, align=center,
+              fill=white, inner sep=4pt, draw=medgray, line width=1pt] {
+            \textbf{Input}\\$x$
+        };
+    \end{axis}
+    
+    \node[below=9cm of p1title, align=center, font=\Large, text=medgray, fill=medpurple!8,
+          draw=medpurple!70, very thick, rounded corners=6pt, inner sep=12pt, text width=14cm,
+          drop shadow={opacity=0.3}] {
+        The integral captures \textit{all} gradient information along the path, not just at the endpoint
+    };
+\end{scope}
+
+% ===== PANEL 2: SATURATION PROBLEM =====
+\begin{scope}[shift={(0, -21)}]
+    \node[section, minimum width=17cm, minimum height=11cm, fill=medred!2] at (0, -6.8) {};
+    
+    \node[font=\huge\bfseries, gradient] (p2title) at (0, 0) {
+        ② Saturation Problem
+    };
+    
+    \node[below=0.3cm of p2title, font=\Large, text=medgray, align=center] (p2subtitle) {
+        Gradients vanish in saturated regions, but IG remains faithful
+    };
+    
+    \begin{axis}[
+        name=plot2,
+        at={(0, -1.8cm)},
+        anchor=north,
+        width=15cm, height=7.5cm,
+        xlabel={\Large Input value $x$},
+        ylabel={\Large Value},
+        xlabel style={font=\Large},
+        ylabel style={font=\Large},
+        domain=-3:3,
+        samples=150,
+        grid=major,
+        grid style={line width=0.2pt, draw=gray!20},
+        legend style={at={(0.02,0.98)}, anchor=north west, font=\large,
+                      fill=white, fill opacity=0.9, draw=medgray, text opacity=1},
+        tick label style={font=\large},
+        every axis plot/.append style={line width=2.5pt},
+    ]
+        \addplot[medgreen, ultra thick, line width=3pt] {1/(1+exp(-x))};
+        \addlegendentry{$\sigma(x)$ — Model output}
+        
+        \addplot[medred, thick, dashed, line width=2.5pt] {exp(-x)/(1+exp(-x))^2};
+        \addlegendentry{$\nabla \sigma$ — Raw gradient (saturates!)}
+        
+        \addplot[medpurple, thick, line width=2.5pt] {abs(1/(1+exp(-x)) - 0.5)};
+        \addlegendentry{$|\text{IG}|$ — Faithful attribution}
+        
+        \fill[medred!20] (axis cs:-3,0) rectangle (axis cs:-1.5,1.2);
+        \fill[medred!20] (axis cs:1.5,0) rectangle (axis cs:3,1.2);
+        
+        \node[at={(axis cs:-2.25,0.85)}, font=\Large, medred, rotate=90, fill=white, inner sep=4pt,
+              draw=medred, line width=1pt] {
+            \textbf{Saturation}
+        };
+        \node[at={(axis cs:2.25,0.85)}, font=\Large, medred, rotate=90, fill=white, inner sep=4pt,
+              draw=medred, line width=1pt] {
+            \textbf{Saturation}
+        };
+    \end{axis}
+    
+    \node[below=9cm of p2title, align=center, font=\Large, text=medgray, fill=medred!8,
+          draw=medred!70, very thick, rounded corners=6pt, inner sep=12pt, text width=14cm,
+          drop shadow={opacity=0.3}] {
+        \textbf{Solution:} IG integrates gradients over the \textit{entire path}, capturing importance correctly
+    };
+\end{scope}
+
+% ===== PANEL 3: RIEMANN APPROXIMATION =====
+\begin{scope}[shift={(0, -38)}]
+    \node[section, minimum width=17cm, minimum height=10cm, fill=gradient!2] at (0, -5.5) {};
+    
+    \node[font=\huge\bfseries, gradient] (p3title) at (0, 0) {
+        ③ Riemann Sum Implementation
+    };
+    
+    \node[below=0.3cm of p3title, font=\Large, text=medgray, align=center] {
+        Approximate the integral using $n$ discrete interpolation steps
+    };
+    
+    % Flow diagram with larger boxes
+    \node[below=1.2cm of p3title, minimum width=2.8cm, minimum height=2.5cm, fill=medblue!15,
+          draw=medblue, line width=2pt, rounded corners=5pt, drop shadow={opacity=0.2}] (baseline) {
+        \begin{minipage}{2.6cm}
+        \centering
+        {\Large\bfseries Baseline}\\[4pt]
+        {\large $x' = 0$}\\[2pt]
+        {\footnotesize (black image)}
+        \end{minipage}
+    };
+    
+    \node[right=2.5cm of baseline, minimum width=2.8cm, minimum height=2.5cm, fill=medpurple!15,
+          draw=medpurple, line width=2pt, rounded corners=5pt, drop shadow={opacity=0.2}] (steps) {
+        \begin{minipage}{2.6cm}
+        \centering
+        {\Large\bfseries $n$ Steps}\\[4pt]
+        {\large $\alpha_i = \frac{i}{n}$}\\[2pt]
+        {\footnotesize $i = 1 \ldots n$}
+        \end{minipage}
+    };
+    
+    \node[right=2.5cm of steps, minimum width=2.8cm, minimum height=2.5cm, fill=medgreen!15,
+          draw=medgreen, line width=2pt, rounded corners=5pt, drop shadow={opacity=0.2}] (input) {
+        \begin{minipage}{2.6cm}
+        \centering
+        {\Large\bfseries Input}\\[4pt]
+        {\large $x$}\\[2pt]
+        {\footnotesize (original)}
+        \end{minipage}
+    };
+    
+    \draw[->, line width=2.5pt, medgray] (baseline.east) -- (steps.west);
+    \draw[->, line width=2.5pt, medgray] (steps.east) -- (input.west);
+    
+    \node[below=0.5cm of steps, align=center, font=\LARGE, medpurple] {
+        $\text{IG} \approx \sum_{i=1}^{n} \nabla f(\alpha_i \cdot x) \cdot \frac{x - x'}{n}$
+    };
+    
+    \node[below=4.5cm of p3title, align=center, font=\Large, text=medgray, fill=medblue!8,
+          draw=medblue!70, very thick, rounded corners=6pt, inner sep=12pt, text width=14cm,
+          drop shadow={opacity=0.3}] {
+        \textbf{Typical values:} $n=50$ steps provides good approximation\\[6pt]
+        Higher $n$ = better accuracy but slower computation
+    };
+\end{scope}
+
+% ===== BOTTOM SUMMARY =====
+\node[minimum width=16cm, align=center, fill=gradient!8, draw=gradient!80, 
+      line width=2pt, rounded corners=8pt, inner sep=15pt, font=\Large, drop shadow={opacity=0.4}] 
+      at (0, -52) {
+    \textbf{Key Takeaway:} IG solves gradient saturation by integrating along the baseline-to-input path.\\
+    This provides \textit{faithful} attributions even where raw gradients vanish.\\[8pt]
+    \textbf{Captum Usage:} \texttt{\large IntegratedGradients(model).attribute(input, baselines=zeros, n\_steps=50)}
+};
+
+\end{tikzpicture}
+\end{document}

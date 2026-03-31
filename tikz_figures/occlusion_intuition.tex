@@ -1,0 +1,237 @@
+\documentclass[tikz,border=15pt]{standalone}
+\input{common.tex}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{positioning,shadows}
+
+\begin{document}
+\begin{tikzpicture}[
+    section/.style={
+        draw, thick, rounded corners=5pt, inner sep=15pt,
+        fill=white, drop shadow={opacity=0.2}
+    }
+]
+
+% ===== TITLE SECTION =====
+\node[font=\Huge\bfseries, perturbation, minimum height=1.5cm] (title) at (0, 0) {
+    Perturbation-Based XAI — Intuition
+};
+
+\node[below=0.4cm of title, font=\Large, text=medgray] (subtitle) {
+    Measuring feature importance via direct output changes
+};
+
+% Decorative separator
+\draw[medgray, line width=2pt, rounded corners=2pt] (-9, -1.8) -- (9, -1.8);
+
+% ===== PANEL 1: 1-D OCCLUSION SCAN =====
+\begin{scope}[shift={(0, -4)}]
+    % Panel container
+    \node[section, minimum width=17cm, minimum height=11cm, fill=perturbation!2] at (0, -6.8) {};
+    
+    \node[font=\huge\bfseries, perturbation] (p1title) at (0, 0) {
+        ① 1-D Occlusion Scan
+    };
+    
+    \node[below=0.3cm of p1title, font=\Large, text=medgray, align=center] (p1subtitle) {
+        Sliding window approach: mask each region and measure output drop
+    };
+    
+    \begin{axis}[
+        name=plot1,
+        at={(0, -1.8cm)},
+        anchor=north,
+        width=15cm, height=7.5cm,
+        xlabel={\Large Position along signal},
+        ylabel={\Large Importance},
+        xlabel style={font=\Large},
+        ylabel style={font=\Large},
+        ybar,
+        bar width=10pt,
+        grid=major,
+        grid style={line width=0.2pt, draw=gray!20},
+        legend style={at={(0.02,0.98)}, anchor=north west, font=\large,
+                      fill=white, fill opacity=0.9, draw=medgray, text opacity=1},
+        xmin=0, xmax=40,
+        ymin=0, ymax=1.05,
+        xtick={0,5,10,15,20,25,30,35,40},
+        tick label style={font=\large},
+    ]
+        % Original signal (lower bars)
+        \addplot[medblue, fill=medblue!40, opacity=0.7] coordinates {
+            (0,0.05) (2,0.08) (4,0.06) (6,0.09) (8,0.12)
+            (10,0.15) (12,0.22) (14,0.35) (16,0.52) (18,0.68)
+            (20,0.85) (22,0.72) (24,0.55) (26,0.38) (28,0.20)
+            (30,0.11) (32,0.08) (34,0.06) (36,0.07) (38,0.05)
+        };
+        \addlegendentry{Signal value}
+        
+        % Occlusion importance (taller bars, red)
+        \addplot[medred, fill=medred!50, opacity=0.9] coordinates {
+            (0,0.02) (2,0.03) (4,0.04) (6,0.05) (8,0.08)
+            (10,0.12) (12,0.24) (14,0.42) (16,0.63) (18,0.82)
+            (20,0.98) (22,0.85) (24,0.65) (26,0.43) (28,0.22)
+            (30,0.10) (32,0.05) (34,0.04) (36,0.03) (38,0.02)
+        };
+        \addlegendentry{Occlusion importance}
+        
+        % Highlight true important region - more dramatic
+        \fill[medorange!30] (axis cs:16,0) rectangle (axis cs:24,1.05);
+        \draw[medorange, line width=2pt, dashed] (axis cs:16,0) -- (axis cs:16,1.05);
+        \draw[medorange, line width=2pt, dashed] (axis cs:24,0) -- (axis cs:24,1.05);
+        \node[at={(axis cs:20,0.88)}, font=\Large, medorange, fill=white, inner sep=4pt,
+              draw=medorange, line width=1pt] {
+            \textbf{Important Region}
+        };
+    \end{axis}
+    
+    \node[below=9cm of p1title, align=center, font=\Large, text=medgray, fill=medred!8,
+          draw=medred!70, very thick, rounded corners=6pt, inner sep=12pt, text width=14cm,
+          drop shadow={opacity=0.3}] {
+        \textbf{Method:} Slide window of width $w=5$ across signal, mask each position\\[6pt]
+        \textbf{Importance} = $f(\text{original}) - f(\text{masked})$ \quad (larger drop = more important)
+    };
+\end{scope}
+
+% ===== PANEL 2: 2-D OCCLUSION HEATMAP =====
+\begin{scope}[shift={(0, -21)}]
+    % Panel container
+    \node[section, minimum width=17cm, minimum height=16cm, fill=medgreen!2] at (0, -8.8) {};
+    
+    \node[font=\huge\bfseries, perturbation] (p2title) at (0, 0) {
+        ② 2-D Occlusion Heatmap
+    };
+    
+    \node[below=0.3cm of p2title, font=\Large, text=medgray, align=center] (p2subtitle) {
+        For images: sliding 2-D patch reveals spatial importance
+    };
+    
+    \begin{axis}[
+        name=plot2,
+        at={(0, -1.8cm)},
+        anchor=north,
+        width=11cm, height=11cm,
+        colormap/hot,
+        colorbar,
+        colorbar style={
+            ylabel={\Large Output drop},
+            ylabel style={font=\Large},
+            ticklabel style={font=\large},
+            width=0.7cm
+        },
+        xlabel={}, ylabel={},
+        xmin=0, xmax=32, ymin=0, ymax=32,
+        xtick=\empty, ytick=\empty,
+        axis equal,
+        enlargelimits=false,
+        title style={font=\Large, yshift=0.4cm},
+        title={Synthetic medical image (8×8 patch)},
+    ]
+        % Simulate occlusion heatmap - hot spot in center
+        \addplot[
+            matrix plot*,
+            point meta=explicit,
+            mesh/cols=32,
+        ] table[meta=C] {
+            x y C
+            0 0 0.02   8 0 0.03   16 0 0.02   24 0 0.01
+            0 8 0.03   8 8 0.08   16 8 0.06   24 8 0.02
+            0 16 0.05  8 16 0.35  16 16 0.32  24 16 0.04
+            0 24 0.02  8 24 0.08  16 24 0.05  24 24 0.02
+            
+            4 4 0.04   12 4 0.06  20 4 0.03   28 4 0.02
+            4 12 0.12  12 12 0.85 20 12 0.72  28 12 0.05
+            4 20 0.10  12 20 0.65 20 20 0.58  28 20 0.04
+            4 28 0.03  12 28 0.07 20 28 0.04  28 28 0.02
+        };
+        
+        % Draw planted lesion outline - thicker and more visible
+        \draw[medgreen, line width=3pt] (11.5,11.5) rectangle (20.5,20.5);
+        \node[at={(axis cs:25,27)}, font=\Large, medgreen, align=right,
+              fill=white, inner sep=5pt, draw=medgreen, line width=2pt] {
+            \textbf{Ground truth}\\\textbf{lesion}
+        };
+    \end{axis}
+    
+    \node[below=14cm of p2title, align=center, font=\Large, text=medgray, fill=medgreen!8,
+          draw=medgreen!70, very thick, rounded corners=6pt, inner sep=12pt, text width=14cm,
+          drop shadow={opacity=0.3}] {
+        \textbf{Green box:} Ground truth lesion location (known)\\[6pt]
+        \textbf{Red heatmap:} Model's learned focus (occlusion reveals it correctly!)
+    };
+\end{scope}
+
+% ===== PANEL 3: METHOD COMPARISON TABLE =====
+\begin{scope}[shift={(0, -44)}]
+    % Panel container
+    \node[section, minimum width=17cm, minimum height=13cm, fill=medblue!2] at (0, -7) {};
+    
+    \node[font=\huge\bfseries, perturbation] (p3title) at (0, 0) {
+        ③ Gradient vs Perturbation Comparison
+    };
+    
+    \node[below=0.3cm of p3title, font=\Large, text=medgray, align=center] {
+        Each approach has distinct trade-offs
+    };
+    
+    % Table header - larger and more prominent
+    \node[below=1cm of p3title, minimum width=15cm, minimum height=1.3cm,
+          fill=medgray!80, text=white, font=\Large\bfseries,
+          rounded corners=4pt, drop shadow={opacity=0.3}] at (0, -1) (header) {
+        \begin{tabular}{p{6cm}p{4cm}p{4cm}}
+        \centering \textbf{Property} & \centering \textbf{Gradient} & \centering \arraybackslash \textbf{Perturbation} \\
+        \end{tabular}
+    };
+    
+    % Table rows with better spacing and larger fonts
+    \foreach \i/\prop/\grad/\pert/\gcolor/\pcolor in {
+        1/{Requires backprop?}/{✓ Yes}/{✗ No}/medred!20/medgreen!20,
+        2/{Computational speed}/{⚡ Fast}/{🐢 Slow}/medgreen!20/medred!20,
+        3/{Spatial resolution}/{Pixel-level}/{Patch-level}/medgreen!20/medorange!20,
+        4/{Multi-modal support}/{Tuple API}/{Ablate modality}/medblue!20/medblue!20,
+        5/{Attribution faithfulness}/{Can saturate}/{Direct measure}/medorange!20/medgreen!20,
+        6/{Model-agnostic?}/{✗ No}/{✓ Yes}/medred!20/medgreen!20
+    } {
+        \pgfmathsetmacro{\ypos}{-2.3 - \i * 1.3}
+        
+        \node[minimum width=6cm, minimum height=1.2cm,
+              fill=medgray!8, draw=medgray!40, font=\large, align=center,
+              rounded corners=3pt] at (-4.5, \ypos) {
+            \textbf{\prop}
+        };
+        
+        \node[minimum width=4cm, minimum height=1.2cm,
+              fill=\gcolor, draw=medgray!50, font=\large, align=center,
+              rounded corners=3pt] at (1, \ypos) {
+            \grad
+        };
+        
+        \node[minimum width=4cm, minimum height=1.2cm,
+              fill=\pcolor, draw=medgray!50, font=\large, align=center,
+              rounded corners=3pt] at (5.5, \ypos) {
+            \pert
+        };
+    }
+    
+    \node[below=11cm of p3title, align=center, font=\Large, text=medgray, fill=medblue!8,
+          draw=medblue!80, line width=2pt, rounded corners=6pt, inner sep=12pt, text width=14cm,
+          drop shadow={opacity=0.3}] {
+        \textbf{When to use each:}\\[6pt]
+        {\color{gradient} • \textbf{Gradient-based:}} Quick explanations, differentiable architectures\\
+        {\color{perturbation} • \textbf{Perturbation-based:}} Verify gradient maps, black-box models, ensembles\\[6pt]
+        \textbf{Best practice:} Use \textit{both} methods and compare results!
+    };
+\end{scope}
+
+% ===== BOTTOM SUMMARY =====
+\node[minimum width=16cm, align=center, fill=perturbation!8, draw=perturbation!80, 
+      line width=2pt, rounded corners=8pt, inner sep=15pt, font=\Large, drop shadow={opacity=0.4}] 
+      at (0, -63) {
+    \textbf{Key Takeaway:} Perturbation methods directly measure importance by masking regions.\\
+    Model-agnostic and faithful, but slower than gradient methods.\\[8pt]
+    \textbf{Captum Usage:} \texttt{\large Occlusion(model).attribute(input, strides=(1,4,4), sliding\_window\_shapes=(1,8,8))}\\
+    \textbf{Multi-modal:} \texttt{\large FeatureAblation(model).attribute((img, tabular))} ablates entire modalities
+};
+
+\end{tikzpicture}
+\end{document}

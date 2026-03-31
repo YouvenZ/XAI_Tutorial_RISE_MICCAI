@@ -1,0 +1,264 @@
+% common.tex - Shared TikZ configuration for Multi-Modal XAI Tutorial
+% Include this in all TikZ figures: \input{common.tex}
+
+% ===== PACKAGES =====
+\usepackage[utf8]{inputenc}
+\usepackage{tikz}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{xcolor}
+\usepackage{newunicodechar}
+\usepackage{array}
+
+% Define Unicode circled numbers
+\newunicodechar{①}{\textcircled{\raisebox{-0.9pt}{1}}}
+\newunicodechar{②}{\textcircled{\raisebox{-0.9pt}{2}}}
+\newunicodechar{③}{\textcircled{\raisebox{-0.9pt}{3}}}
+\newunicodechar{④}{\textcircled{\raisebox{-0.9pt}{4}}}
+\newunicodechar{⑤}{\textcircled{\raisebox{-0.9pt}{5}}}
+
+% % Define Unicode symbols
+% \newunicodechar{✓}{\checkmark}
+% \newunicodechar{✗}{\texttimes}
+% \newunicodechar{⚡}{\lightning}
+% \newunicodechar{🐢}{[turtle]}
+% \newunicodechar{⚠}{\warning}
+% \newunicodechar{●}{\textbullet}
+% %\newunicodechar{•}{\textbullet}
+
+% \newunicodechar{∞}{$\infty$}
+% \newunicodechar{⊕}{$\oplus$}
+
+% Custom commands for missing symbols
+\providecommand{\lightning}{\raisebox{-0.1ex}{\scalebox{1.2}{$\boldsymbol{\sim}$}}}
+\providecommand{\texttimes}{$\times$}
+\providecommand{\warning}{$\triangle$!}
+
+% TikZ libraries
+\usetikzlibrary{
+    positioning,
+    shapes.geometric,
+    shapes.multipart,
+    arrows.meta,
+    calc,
+    fit,
+    backgrounds,
+    patterns,
+    decorations.pathreplacing,
+    decorations.pathmorphing,
+    shadows,
+    matrix
+}
+
+% ===== COLOR PALETTE =====
+% Main colors - medical imaging theme
+\definecolor{medblue}{RGB}{41, 128, 185}      % Primary blue for imaging
+\definecolor{medgreen}{RGB}{39, 174, 96}      % Success/positive
+\definecolor{medred}{RGB}{231, 76, 60}        % Alert/negative
+\definecolor{medorange}{RGB}{230, 126, 34}    % Warning/attention
+\definecolor{medpurple}{RGB}{142, 68, 173}    % Secondary accent
+\definecolor{medgray}{RGB}{127, 140, 141}     % Neutral
+
+% Gradient colors for XAI heatmaps
+\definecolor{xailow}{RGB}{255, 255, 204}      % Light yellow (low importance)
+\definecolor{xaimid}{RGB}{255, 153, 51}       % Orange (medium)
+\definecolor{xaihigh}{RGB}{204, 0, 0}         % Dark red (high importance)
+
+% Neural network layer colors
+\definecolor{convlayer}{RGB}{52, 152, 219}    % Convolutional layers
+\definecolor{poolayer}{RGB}{46, 204, 113}     % Pooling layers
+\definecolor{fclayer}{RGB}{155, 89, 182}      % Fully connected layers
+\definecolor{activelayer}{RGB}{241, 196, 15}  % Activation layers
+\definecolor{batchnorm}{RGB}{52, 73, 94}      % Batch normalization
+
+% Modality colors
+\definecolor{modimage}{RGB}{52, 152, 219}     % Image modality
+\definecolor{modtabular}{RGB}{230, 126, 34}   % Tabular/metadata
+\definecolor{modseg}{RGB}{155, 89, 182}       % Segmentation masks
+
+% XAI method family colors
+\definecolor{gradient}{RGB}{231, 76, 60}      % Gradient-based methods
+\definecolor{perturbation}{RGB}{52, 152, 219} % Perturbation-based methods
+\definecolor{attention}{RGB}{155, 89, 182}    % Attention-based methods
+
+% ===== NODE STYLES =====
+% Basic box styles
+\tikzstyle{box} = [
+    rectangle,
+    draw,
+    minimum width=2cm,
+    minimum height=1cm,
+    text centered,
+    rounded corners=2pt,
+    thick
+]
+
+\tikzstyle{bigbox} = [
+    box,
+    minimum width=3cm,
+    minimum height=1.5cm
+]
+
+\tikzstyle{smallbox} = [
+    box,
+    minimum width=1.5cm,
+    minimum height=0.7cm,
+    font=\small
+]
+
+% Neural network layer styles
+\tikzstyle{convblock} = [
+    box,
+    fill=convlayer!20,
+    draw=convlayer!80,
+    text=black
+]
+
+\tikzstyle{poolblock} = [
+    box,
+    fill=poolayer!20,
+    draw=poolayer!80,
+    text=black
+]
+
+\tikzstyle{fcblock} = [
+    box,
+    fill=fclayer!20,
+    draw=fclayer!80,
+    text=black
+]
+
+% Input/Output styles
+\tikzstyle{input} = [
+    box,
+    fill=medblue!10,
+    draw=medblue!80,
+    minimum height=1.5cm
+]
+
+\tikzstyle{output} = [
+    box,
+    fill=medgreen!10,
+    draw=medgreen!80,
+    minimum height=1.5cm
+]
+
+% XAI annotation styles
+\tikzstyle{xaiannotation} = [
+    rectangle,
+    draw=medred,
+    dashed,
+    thick,
+    fill=medred!5,
+    text=medred!80!black,
+    font=\small\ttfamily,
+    inner sep=3pt
+]
+
+% Modality styles
+\tikzstyle{modality} = [
+    box,
+    minimum width=2.5cm,
+    minimum height=1.2cm,
+    drop shadow
+]
+
+\tikzstyle{imagemod} = [
+    modality,
+    fill=modimage!15,
+    draw=modimage!80
+]
+
+\tikzstyle{tabularmod} = [
+    modality,
+    fill=modtabular!15,
+    draw=modtabular!80
+]
+
+% Fusion node
+\tikzstyle{fusion} = [
+    circle,
+    draw=medpurple!80,
+    fill=medpurple!20,
+    minimum size=1.2cm,
+    thick,
+    font=\bfseries
+]
+
+% Label/caption style
+\tikzstyle{caption} = [
+    font=\small\itshape,
+    text=medgray
+]
+
+% Dimension labels (for tensor shapes)
+\tikzstyle{dimension} = [
+    font=\scriptsize\ttfamily,
+    text=medgray
+]
+
+% ===== ARROW STYLES =====
+\tikzstyle{arrow} = [
+    -Stealth,
+    thick,
+    line width=1.2pt
+]
+
+\tikzstyle{thinarrow} = [
+    -Stealth,
+    line width=0.8pt
+]
+
+\tikzstyle{dashedarrow} = [
+    arrow,
+    dashed
+]
+
+\tikzstyle{dataflow} = [
+    arrow,
+    color=medblue!80
+]
+
+\tikzstyle{xaiflow} = [
+    arrow,
+    color=medred!80,
+    dashed
+]
+
+% ===== CUSTOM COMMANDS =====
+% Tensor shape annotation
+\newcommand{\tensorshape}[1]{%
+    \texttt{\scriptsize #1}%
+}
+
+% XAI method label
+\newcommand{\xaimethod}[1]{%
+    \textcolor{medred}{\texttt{\small #1}}%
+}
+
+% Layer operation label
+\newcommand{\layerop}[1]{%
+    \textbf{#1}%
+}
+
+% Image placeholder (for showing sample inputs)
+\newcommand{\imgplaceholder}[2]{%
+    % #1 = width, #2 = height
+    \fill[black!10] (0,0) rectangle (#1,#2);
+    \draw[medgray, thick] (0,0) rectangle (#1,#2);
+    \draw[medgray, thick] (0,0) -- (#1,#2);
+    \draw[medgray, thick] (0,#2) -- (#1,0);
+}
+
+% ===== COMMON PATTERNS =====
+% Grid pattern for feature maps
+\tikzstyle{featuremap} = [
+    pattern=grid,
+    pattern color=medgray!30
+]
+
+% Heatmap pattern for XAI
+\tikzstyle{heatmap} = [
+    left color=xailow,
+    right color=xaihigh
+]

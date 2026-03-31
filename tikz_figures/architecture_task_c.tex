@@ -1,0 +1,188 @@
+\documentclass[tikz,border=10pt]{standalone}
+\input{common.tex}
+
+\begin{document}
+\begin{tikzpicture}[
+    node distance=0.5cm and 0.8cm,
+    every node/.style={font=\small}
+]
+
+% ===== TITLE =====
+\node[font=\Large\bfseries] (title) at (0, 0) {Task C: Multi-Modal Segmentation Architecture};
+\node[font=\normalsize, text=medgray, below=0.1cm of title] (subtitle) {FLAIR + T1ce MRI → Tumor Mask (Dual-Encoder U-Net)};
+
+% ===== INPUT LAYER =====
+\node[imagemod, below=0.8cm of subtitle, minimum width=2.5cm, minimum height=2.0cm] (flair_input) {
+    \includegraphics[width=1.2cm]{samples/task_c_flair.png}\\[2pt]
+    \textbf{Input 1: FLAIR}\\
+    \tensorshape{(B, 1, 224, 224)}
+};
+
+\node[imagemod, right=3.5cm of flair_input, minimum width=2.5cm, minimum height=2.0cm] (t1ce_input) {
+    \includegraphics[width=1.2cm]{samples/task_c_t1ce.png}\\[2pt]
+    \textbf{Input 2: T1ce}\\
+    \tensorshape{(B, 1, 224, 224)}
+};
+
+% ===== FLAIR ENCODER =====
+\node[convblock, below=0.6cm of flair_input, minimum width=2.2cm, minimum height=0.8cm] (f_enc1) {
+    \textbf{Conv2d}\\
+    $1\to16$, ReLU
+};
+\node[dimension, right=0.3cm of f_enc1.east, anchor=west, font=\tiny, fill=white, inner sep=1pt] {(B,16,96,96)};
+
+\node[poolblock, below=0.4cm of f_enc1, minimum width=1.5cm, minimum height=0.6cm] (f_pool1) {
+    MaxPool2d
+};
+
+\node[convblock, below=0.4cm of f_pool1, minimum width=2.2cm, minimum height=0.8cm] (f_enc2) {
+    \textbf{Conv2d}\\
+    $16\to16$, ReLU
+};
+\node[dimension, right=0.3cm of f_enc2.east, anchor=west, font=\tiny, fill=white, inner sep=1pt] {(B,16,48,48)};
+
+\node[poolblock, below=0.4cm of f_enc2, minimum width=1.5cm, minimum height=0.6cm] (f_pool2) {
+    MaxPool2d
+};
+
+\node[dimension, below=0.15cm of f_pool2, font=\tiny, fill=white, inner sep=1pt] {(B,16,24,24)};
+
+% ===== T1CE ENCODER (SYMMETRIC) =====
+\node[convblock, below=0.6cm of t1ce_input, minimum width=2.2cm, minimum height=0.8cm] (t_enc1) {
+    \textbf{Conv2d}\\
+    $1\to16$, ReLU
+};
+\node[dimension, left=0.3cm of t_enc1.west, anchor=east, font=\tiny, fill=white, inner sep=1pt] {(B,16,96,96)};
+
+\node[poolblock, below=0.4cm of t_enc1, minimum width=1.5cm, minimum height=0.6cm] (t_pool1) {
+    MaxPool2d
+};
+
+\node[convblock, below=0.4cm of t_pool1, minimum width=2.2cm, minimum height=0.8cm] (t_enc2) {
+    \textbf{Conv2d}\\
+    $16\to16$, ReLU
+};
+\node[dimension, left=0.3cm of t_enc2.west, anchor=east, font=\tiny, fill=white, inner sep=1pt] {(B,16,48,48)};
+
+\node[poolblock, below=0.4cm of t_enc2, minimum width=1.5cm, minimum height=0.6cm] (t_pool2) {
+    MaxPool2d
+};
+
+\node[dimension, below=0.15cm of t_pool2, font=\tiny, fill=white, inner sep=1pt] {(B,16,24,24)};
+
+% ===== BOTTLENECK (FUSION) =====
+\node[convblock, below=1.5cm of f_pool2, xshift=1.75cm, minimum width=2.8cm, minimum height=1cm, fill=medpurple!20, draw=medpurple!80] (bottleneck) {
+    \textbf{Bottleneck Fusion}\\
+    Conv2d $32\to32$, ReLU
+};
+\node[dimension, below=0.15cm of bottleneck, font=\tiny, fill=white, inner sep=1pt] {Concat FLAIR+T1ce → \tensorshape{(B,32,24,24)}};
+
+% ===== DECODER =====
+\node[convblock, below=1cm of bottleneck, minimum width=2.5cm, minimum height=0.8cm, fill=poolayer!20, draw=poolayer!80] (up1) {
+    \textbf{ConvTranspose2d}\\
+    Upsample $\times2$
+};
+\node[dimension, below=0.15cm of up1, font=\tiny, fill=white, inner sep=1pt] {(B,16,48,48)};
+
+\node[convblock, below=0.6cm of up1, minimum width=2.5cm, minimum height=0.8cm] (dec1) {
+    \textbf{Conv2d} + skip\\
+    $32\to16$, ReLU
+};
+\node[dimension, below=0.15cm of dec1, font=\tiny, fill=white, inner sep=1pt] {Concat with FLAIR enc2};
+
+\node[convblock, below=0.6cm of dec1, minimum width=2.5cm, minimum height=0.8cm, fill=poolayer!20, draw=poolayer!80] (up2) {
+    \textbf{ConvTranspose2d}\\
+    Upsample $\times2$
+};
+\node[dimension, below=0.15cm of up2, font=\tiny, fill=white, inner sep=1pt] {(B,8,96,96)};
+
+\node[convblock, below=0.6cm of up2, minimum width=2.5cm, minimum height=0.8cm] (dec2) {
+    \textbf{Conv2d}\\
+    $8\to8$, ReLU
+};
+
+\node[convblock, below=0.5cm of dec2, minimum width=2.5cm, minimum height=0.8cm, fill=fclayer!20, draw=fclayer!80] (out_conv) {
+    \textbf{Conv2d} $8\to1$\\
+    (logits)
+};
+
+% ===== OUTPUT =====
+\node[output, below=0.6cm of out_conv, minimum width=2.5cm, minimum height=2.0cm] (output_mask) {
+    \includegraphics[width=1.2cm]{samples/task_c_mask.png}\\[2pt]
+    \textbf{Output Mask}\\
+    \tensorshape{(B, 1, 224, 224)}
+};
+
+\node[caption, below=0.15cm of output_mask] {Sigmoid → Binary mask (tumor regions)};
+
+% ===== ARROWS =====
+% Encoder flows
+\draw[dataflow] (flair_input) -- (f_enc1);
+\draw[dataflow] (f_enc1) -- (f_pool1);
+\draw[dataflow] (f_pool1) -- (f_enc2);
+\draw[dataflow] (f_enc2) -- (f_pool2);
+\draw[dataflow] (f_pool2) -- (bottleneck);
+
+\draw[dataflow] (t1ce_input) -- (t_enc1);
+\draw[dataflow] (t_enc1) -- (t_pool1);
+\draw[dataflow] (t_pool1) -- (t_enc2);
+\draw[dataflow] (t_enc2) -- (t_pool2);
+\draw[dataflow] (t_pool2) -- (bottleneck);
+
+% Decoder flows
+\draw[dataflow] (bottleneck) -- (up1);
+\draw[dataflow] (up1) -- (dec1);
+\draw[dataflow] (dec1) -- (up2);
+\draw[dataflow] (up2) -- (dec2);
+\draw[dataflow] (dec2) -- (out_conv);
+\draw[dataflow] (out_conv) -- (output_mask);
+
+% Skip connection
+\draw[dashedarrow, thick, color=medorange] (f_enc2.east) -- ++(0.8,0) |- (dec1.east);
+\node[font=\tiny, text=medorange, right=0.2cm of f_enc2.east, anchor=west] {skip};
+
+% ===== XAI ANNOTATIONS =====
+\node[xaiannotation, left=0.6cm of f_enc2, align=left, font=\tiny] (xai_flair) {
+    \textbf{FLAIR XAI:}\\
+    • IG\\
+    • LayerGradCAM\\
+    • Occlusion
+};
+\draw[xaiflow, -Stealth] (xai_flair.east) -- (f_enc2.west);
+
+\node[xaiannotation, right=0.6cm of t_enc2, align=left, font=\tiny] (xai_t1ce) {
+    \textbf{T1ce XAI:}\\
+    • IG\\
+    • LayerGradCAM\\
+    • Occlusion
+};
+\draw[xaiflow, -Stealth] (xai_t1ce.west) -- (t_enc2.east);
+
+\node[xaiannotation, right=0.5cm of bottleneck, align=left, font=\tiny] (xai_fusion) {
+    \textbf{Modality}\\
+    \textbf{Ablation}
+};
+\draw[xaiflow, -Stealth] (xai_fusion.west) -- (bottleneck.east);
+
+% Wrapper annotation for output
+\node[xaiannotation, left=0.6cm of out_conv, align=left, font=\tiny] (xai_wrapper) {
+    \textbf{SegXAIWrapper:}\\
+    Reduce (B,1,H,W)\\
+    → scalar for Captum
+};
+\draw[xaiflow, -Stealth] (xai_wrapper.east) -- (out_conv.west);
+
+% ===== ENCODER/DECODER LABELS =====
+\node[font=\bfseries, text=medblue, left=0.5cm of f_enc1.west, anchor=east, rotate=90] {FLAIR Encoder};
+\node[font=\bfseries, text=medblue, right=0.5cm of t_enc1.east, anchor=west, rotate=90] {T1ce Encoder};
+\node[font=\bfseries, text=medgreen, left=0.3cm of dec1.west, anchor=east, rotate=90] {Decoder};
+
+% ===== LEGEND BOX =====
+\node[box, fill=gray!5, minimum width=11cm, minimum height=1.2cm, below=0.8cm of output_mask, align=left] (legend) {
+    \textbf{Model Summary:} FusionUNet (dual encoder, shared decoder) | Total params: ~50K\\
+    \textbf{Training:} 80 epochs, Adam ($lr=10^{-3}$), BCEWithLogitsLoss, CosineAnnealingLR\\
+    \textbf{XAI Goal:} Visualize which regions in FLAIR vs T1ce drive tumor segmentation
+};
+
+\end{tikzpicture}
+\end{document}

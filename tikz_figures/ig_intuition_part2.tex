@@ -1,0 +1,100 @@
+\documentclass[tikz,border=15pt]{standalone}
+\input{common.tex}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{positioning,shapes.geometric,shadows}
+
+\begin{document}
+\begin{tikzpicture}[
+    section/.style={
+        draw, thick, rounded corners=5pt, inner sep=15pt,
+        fill=white, drop shadow={opacity=0.2}
+    }
+]
+
+% ===== TITLE SECTION =====
+\node[font=\Huge\bfseries, gradient, minimum height=1.5cm] (title) at (0, 0) {
+    Integrated Gradients — How To Compute
+};
+
+\node[below=0.4cm of title, font=\Large, text=medgray] (subtitle) {
+    In practice: take small steps along the path
+};
+
+\draw[medgray, line width=2pt, rounded corners=2pt] (-9, -1.8) -- (9, -1.8);
+
+% ===== RIEMANN SUM VISUALIZATION =====
+\begin{scope}[shift={(0, -4)}]
+    \node[section, minimum width=17cm, minimum height=14cm, fill=gradient!2] at (0, -7.5) {};
+    
+    \node[font=\huge\bfseries, gradient] (p1title) at (0, 0) {
+        Approximate with Small Steps
+    };
+    
+    \node[below=0.3cm of p1title, font=\Large, text=medgray, align=center] {
+        Like climbing stairs instead of sliding up a ramp
+    };
+    
+    % Flow diagram with larger boxes
+    \node[below=1.5cm of p1title, minimum width=3.2cm, minimum height=3cm, fill=medblue!15,
+          draw=medblue, line width=2pt, rounded corners=5pt, drop shadow={opacity=0.2}] (baseline) {
+        \begin{minipage}{3cm}
+        \centering
+        {\Large\bfseries Step 0}\\[6pt]
+        {\large All black}\\[4pt]
+        {\footnotesize (baseline)}
+        \end{minipage}
+    };
+    
+    \node[right=2.8cm of baseline, minimum width=3.2cm, minimum height=3cm, fill=medpurple!15,
+          draw=medpurple, line width=2pt, rounded corners=5pt, drop shadow={opacity=0.2}] (step25) {
+        \begin{minipage}{3cm}
+        \centering
+        {\Large\bfseries Step 25}\\[6pt]
+        {\large Half-bright}\\[4pt]
+        {\footnotesize (50\% blend)}
+        \end{minipage}
+    };
+    
+    \node[right=2.8cm of step25, minimum width=3.2cm, minimum height=3cm, fill=medgreen!15,
+          draw=medgreen, line width=2pt, rounded corners=5pt, drop shadow={opacity=0.2}] (step50) {
+        \begin{minipage}{3cm}
+        \centering
+        {\Large\bfseries Step 50}\\[6pt]
+        {\large Full image}\\[4pt]
+        {\footnotesize (100\% blend)}
+        \end{minipage}
+    };
+    
+    \draw[->, line width=2.5pt, medgray] (baseline.east) -- (step25.west);
+    \draw[->, line width=2.5pt, medgray] (step25.east) -- (step50.west);
+    
+    \node[below=0.8cm of step25, align=center, font=\large, text=medgray] {
+        \textbf{At each step:} compute gradient, scale by step size, add to total
+    };
+    
+    % Formula box
+    \node[below=5.2cm of p1title, align=center, font=\LARGE, medpurple, fill=medpurple!5,
+          draw=medpurple!50, thick, rounded corners=8pt, inner sep=15pt, text width=14cm,
+          drop shadow={opacity=0.3}] (formula) {
+        \textbf{Final attribution} = sum of (gradient at each step) $\times$ (step size)
+    };
+    
+    \node[below=1.5cm of formula, align=center, font=\Large, text=medgray, fill=medblue!8,
+          draw=medblue!70, very thick, rounded corners=6pt, inner sep=12pt, text width=14cm,
+          drop shadow={opacity=0.3}] {
+        \textbf{Typical setup:} 50 steps is usually enough\\[6pt]
+        More steps = more accurate, but slower to compute
+    };
+\end{scope}
+
+% ===== BOTTOM SUMMARY =====
+\node[minimum width=16cm, align=center, fill=gradient!8, draw=gradient!80, 
+      line width=2pt, rounded corners=8pt, inner sep=15pt, font=\Large, drop shadow={opacity=0.4}] 
+      at (0, -26) {
+    \textbf{In Captum:} \texttt{\large IntegratedGradients(model).attribute(input, baselines=zeros, n\_steps=50)}\\[8pt]
+    \textbf{Key advantage:} Gives reliable importance scores even when gradients are misleading
+};
+
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,87 @@
+\documentclass[tikz,border=10pt]{standalone}
+\input{common.tex}
+
+\begin{document}
+\begin{tikzpicture}[
+    node distance=0.8cm and 1.2cm,
+    every node/.style={font=\small}
+]
+
+% ===== TITLE =====
+\node[font=\Large\bfseries] (title) at (0, 0) {Captum Multi-Modal XAI Cheatsheet — Part 1};
+\node[font=\normalsize, text=medgray, below=0.1cm of title] (subtitle) {Setup \& Method Overview};
+
+% ===== SECTION 1: MODEL STRUCTURE =====
+\node[below=0.6cm of subtitle, font=\large\bfseries, text=medblue] (s1title) {1. Multi-Input Model Structure};
+
+% Model definition box
+\node[box, below=0.4cm of s1title, minimum width=11cm, minimum height=3cm, align=left, fill=gray!5] (modeldef) {
+    \textbf{Standard PyTorch Model:}\\[4pt]
+    \texttt{class MultiModalModel(nn.Module):}\\
+    \texttt{~~~~def forward(self, img, tabular):}\\
+    \texttt{~~~~~~~~return prediction}\\[8pt]
+    \textcolor{medred}{\textbf{⚠ Captum Requirement:}}\\[2pt]
+    Model must accept \textbf{tuple of inputs}: \texttt{forward((img, tabular))}\\
+    → Use a \textbf{wrapper} or modify your forward method
+};
+
+% ===== SECTION 2: INPUT FORMAT =====
+\node[below=1cm of modeldef, font=\large\bfseries, text=medblue] (s2title) {2. Input Format \& Shapes};
+
+% Input examples
+\node[imagemod, below=0.4cm of s2title, anchor=north, minimum width=5cm, minimum height=2.8cm] (input1) {
+    \textbf{Modality 1: Image}\\[4pt]
+    Shape: \tensorshape{(B, C, H, W)}\\[2pt]
+    Example: \tensorshape{(8, 3, 64, 64)}\\[2pt]
+    Values: \texttt{torch.FloatTensor}
+};
+
+\node[tabularmod, right=0.6cm of input1, minimum width=5cm, minimum height=2.8cm] (input2) {
+    \textbf{Modality 2: Tabular}\\[4pt]
+    Shape: \tensorshape{(B, F)}\\[2pt]
+    Example: \tensorshape{(8, 10)}\\[2pt]
+    Values: \texttt{torch.FloatTensor}
+};
+
+% Tuple formation
+\node[box, below=0.6cm of input1.south, anchor=north, xshift=2.8cm, fill=medpurple!10, minimum width=6cm, minimum height=1.3cm] (tuple) {
+    \textbf{Captum Input:}\\[2pt]
+    \texttt{inputs = (img, tabular)}
+};
+
+\node[dimension, below=0.1cm of tuple, font=\footnotesize, text=medgray] {
+    Both tensors require \texttt{.requires\_grad = True}
+};
+
+% ===== SECTION 3: XAI METHOD FAMILIES =====
+\node[below=1.2cm of tuple, font=\large\bfseries, text=medblue] (s3title) {3. XAI Method Families};
+
+% Gradient-based
+\node[box, below=0.4cm of s3title, fill=gradient!10, draw=gradient!80, minimum width=11cm, minimum height=2.8cm, align=left] (grad) {
+    \textcolor{gradient}{\textbf{\large ● Gradient-Based}} — fast, smooth attributions\\[4pt]
+    \texttt{from captum.attr import IntegratedGradients, Saliency, DeepLift, GradientShap}\\[4pt]
+    • \textbf{How:} Compute $\nabla_{\text{input}} f(\text{input})$\\
+    • \textbf{Speed:} Fast (1 forward + 1 backward pass)\\
+    • \textbf{Use case:} Pixel/feature importance for continuous inputs
+};
+
+\node[box, below=0.5cm of grad, fill=perturbation!10, draw=perturbation!80, minimum width=11cm, minimum height=2.8cm, align=left] (perturb) {
+    \textcolor{perturbation}{\textbf{\large ● Perturbation-Based}} — model-agnostic, slower\\[4pt]
+    \texttt{from captum.attr import Occlusion, FeatureAblation, KernelShap}\\[4pt]
+    • \textbf{How:} Mask/remove input regions, measure output change\\
+    • \textbf{Speed:} Slow (many forward passes)\\
+    • \textbf{Use case:} When gradients unavailable or for sanity checks
+};
+
+\node[box, below=0.5cm of perturb, fill=attention!10, draw=attention!80, minimum width=11cm, minimum height=2.8cm, align=left] (attn) {
+    \textcolor{attention}{\textbf{\large ● Attention-Based}} — uses internal attention weights\\[4pt]
+    \texttt{from captum.attr import LayerGradCam, LayerAttribution}\\[4pt]
+    • \textbf{How:} Extract attention maps from specific layers\\
+    • \textbf{Speed:} Fast (1 forward pass)\\
+    • \textbf{Use case:} CNNs with spatial structure, transformers
+};
+
+
+
+\end{tikzpicture}
+\end{document}

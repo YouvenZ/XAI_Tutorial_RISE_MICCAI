@@ -1,0 +1,19 @@
+name: xai_tutorial
+channels:
+  - pytorch
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.11
+  - numpy<2
+  - pandas
+  - scipy
+  - matplotlib
+  - seaborn
+  - scikit-learn
+  - pytorch::pytorch
+  - ipykernel
+  - pip
+  - pip:
+    - captum
+    - jupytext
